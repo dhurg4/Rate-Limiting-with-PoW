@@ -5,111 +5,137 @@ import os
 import secrets
 import threading
 import time
+import warnings
 
 CHALLENGE_EXPIRATION = 60
 DIFFICULTY = 15 # leading zero bits (currently fixed, will be changed to dynamic)
-MAX_DIFFICULTY = 30 # hard cap to prevent legitimate users from facing DoS
+MAX_DIFFICULTY = 20 # hard cap to prevent legitimate users from facing DoS
+
+# Stable codes instead of free text (to match to HTTP statuses)
+OK = "ok"
+MALFORMED = "malformed"
+BAD_SIGNATURE = "bad signature"
+EXPIRED = "expired"
+WRONG_CLIENT = "wrong_client"
+REPLAYED = "replayed"
+BAD_POW = "insufficient_work"
+
 
 _secretkey = os.environ.get("HMAC_KEY")
-_SECRET = _secretkey.encode() if _secretkey else secrets.token_bytes(32)
+
+if _secretkey:
+    _SECRET = _secretkey.encode()
+else:
+    _SECRET = secrets.token_bytes(32)
+    warnings.warn("HMAC_KEY not set, random key will be used",
+    stacklevel=2,)
 
 _SIGNED_FIELDS = ("id", "salt", "expires", "difficulty", "client")
 
-# signing
+
+# signing  
 def _sign(fields: dict) -> str:
     """HMAC-SHA256 over JSON encoding of signed fields."""
-    canonical = json.dumps(fields, sort_keys=True, separators=(",", ":"))
+    canonical = json.dumps(fields, sort_keys=True, separators=(",", ":")) # standardize data by sorting the fields   
     return hmac.new(_SECRET, canonical.encode(), hashlib.sha256).hexdigest()
 
-# hashing
+# hashing 
 def compute_hash(salt: str, nonce: int) -> bytes:
     return hashlib.sha256(f"{salt}{nonce}".encode()).digest()
- 
+# digest() uses raw binary data, convenient to check leading zero bits directly 
+
  
 def leading_zero_bits(digest: bytes) -> int:
-    value = int.from_bytes(digest, "big")
+    value = int.from_bytes(digest, "big") # interprets by most significant byte first (big-endian)
     return len(digest) * 8 - value.bit_length()
 
 # replay cache
 _used: dict = {}
 _lock = threading.Lock()
+_sweep = 100 # clean expired ids after every N calls
+_calls = 0
 
+
+# removes expired challenges from cache
 def _expired(current: float) -> None:
     for cid in [c for c, exp in _used.items() if exp < current]:
         del _used[cid]
 
-def _is_used(challenge_id: str) -> bool:
-    with _lock:
-        _expired(time.time())
-        return challenge_id in _used
-
 def _mark_used(challenge_id: str, expires: int) -> bool:
     """Atomic check and mark. Returns False id was already used."""
+    global _calls
     with _lock:
+        _calls += 1
+    if _calls % _sweep == 0:
         _expired(time.time())
-        if challenge_id in _used:
-            return False
-        _used[challenge_id] = expires
-        return True
+    if challenge_id in _used:
+        return False
+    _used[challenge_id] = expires
+    return True
 
+# Generates the payload
 def generate_challenge(client_id: str,
                      difficulty: int = DIFFICULTY,
-                     ttl: int = CHALLENGE_EXPIRATION) -> dict:
+                     ttl: int = CHALLENGE_EXPIRATION,
+		     now: float = None) -> dict:
     """Create a signed challenge bound to one client."""
+    now = time.time() if now is None else now
     difficulty = max(1, min(difficulty, MAX_DIFFICULTY))
     body = {
         "id": secrets.token_hex(16),
         "salt": secrets.token_hex(16),
-        "expires": int(time.time()) + ttl,
+        "expires": int(now) + ttl,
         "difficulty": difficulty,
         "client": client_id,
     }
     body["signature"] = _sign(body)
     return body
 
-def verify_solution(challenge: dict, nonce: int, client_id: str):
+def verify_solution(challenge: dict, nonce: int, client_id: str, now: float = None, mark_used=None) -> tuple[bool, str]:
 
-    # ensures inputs are formatted correctly
+    now = time.time() if now is None else now
+    mark_used = mark_used or _mark_used
+
+    if not isinstance(nonce, int) or isinstance(nonce, bool) or nonce < 0:
+        return False, MALFORMED
+
+
+    # signed field + signature
     try:
         body = {k: challenge[k] for k in _SIGNED_FIELDS}
         signature = str(challenge["signature"])
-    except (KeyError, TypeError):
-        return False, "malformed challenge"
-    if not isinstance(nonce, int) or isinstance(nonce, bool) or nonce < 0:
-        return False, "malformed nonce"
+        signature_accepted = hmac.compare_digest(_sign(body).encode(), signature.encode())
+    except (KeyError, TypeError, ValueError):
+        return False, MALFORMED
 
     # signature
-    if not hmac.compare_digest(_sign(body), signature):
-        return False, "invalid signature"
+    if not signature_accepted:
+        return False, BAD_SIGNATURE
     
     #expiration
-    if time.time() > body["expires"]:
-        return False, "challenge expired"
+    if now > body["expires"]:
+        return False, EXPIRED
  
     # bound to the client it was issued to
     if body["client"] != client_id:
-        return False, "challenge issued to a different client"
- 
-    # replay (cheap pre-check)
-    if _is_used(body["id"]):
-        return False, "challenge already used"
+        return False, WRONG_CLIENT
  
     # the actual proof of work
     digest = compute_hash(body["salt"], nonce)
     if leading_zero_bits(digest) < body["difficulty"]:
-        return False, "insufficient work"
+        return False, BAD_POW
  
     # atomic mark as used (handles concurrent submissions)
-    if not _mark_used(body["id"], body["expires"]):
-        return False, "challenge already used"
+    if not mark_used(body["id"], body["expires"]):
+        return False, REPLAYED
  
-    return True, "ok"
+    return True, OK
 
-def solve(challenge: dict) -> int:
-    nonce = 0
-    while leading_zero_bits(compute_hash(challenge["salt"], nonce)) < challenge["difficulty"]:
-        nonce += 1
-    return nonce
+def solve(challenge: dict, max_nonce: int = 2 ** 26) -> int:
+    for nonce in range(max_nonce):
+        if leading_zero_bits(compute_hash(challenge["salt"], nonce)) >= challenge["difficulty"]:
+            return nonce
+    raise ValueError("no solution found within max_nonce")
 
 # test
 
