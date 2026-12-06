@@ -1,0 +1,27 @@
+services:
+  # 1. Your Rate-Limiting & PoW Gateway
+  gateway:
+    build: ./gateway
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./client:/app/client
+    environment:
+      - TARGET_URL=http://backend:8000
+      - REDIS_URL=redis://redis:6379
+      - HMAC_KEY=dev-secret-key-change-for-evalgateway
+    depends_on:
+      - backend
+      - redis
+
+  # 2. The FastAPI App being protected
+  backend:
+    build: ./backend
+    expose:
+      - "8000"       # Only accessible by other containers (not directly from outside)
+
+  # 3. In-memory database for rate-limit windows & PoW nonces
+  redis:
+    image: redis:7-alpine
+    expose:
+      - "6379"

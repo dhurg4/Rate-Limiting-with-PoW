@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Adaptive PoW Client Testbed</title>
+  <style>
+    body { font-family: monospace; background: #111; color: #eee; padding: 20px; }
+    button { padding: 8px 16px; margin-right: 10px; cursor: pointer; }
+    #log { background: #1e1e1e; padding: 15px; border-radius: 6px; margin-top: 15px; white-space: pre-wrap; max-height: 500px; overflow-y: auto; }
+  </style>
+</head>
+<body>
+  <h2>Adaptive Rate-Limiting & PoW Web Worker Test</h2>
+  <button onclick="sendSingleRequest()">Send 1 Request</button>
+  <button onclick="sendBurst(12)">Send Burst (12 Requests)</button>
+  <button onclick="document.getElementById('log').textContent = ''">Clear Log</button>
+  <div id="log"></div>
+
+  <script>
+    const logEl = document.getElementById("log");
+    const CLIENT_ID = "browser-user-1";
+
+    function log(msg) {
+      logEl.textContent += `[${new Date().toLocaleTimeString()}] ${msg}\n`;
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+
+    function solveWithWorker(challenge) {
+      return new Promise((resolve, reject) => {
+        const worker = new Worker("/static/pow_worker.js");
+        const t0 = performance.now();
+
+        worker.onmessage = (e) => {
+          worker.terminate();
+          if (e.data.expired) {
+            reject(new Error("Challenge expired before worker solved it"));
+          } else {
+            const elapsed = (performance.now() - t0).toFixed(2);
+            resolve({ nonce: e.data.nonce, elapsed });
+          }
+        };
+
+        worker.onerror = (err) => {
+          worker.terminate();
+          reject(err);
+        };
+
+        worker.postMessage({
+          salt: challenge.salt,
+          difficulty: challenge.difficulty,
+          expires: challenge.expires
+        });
+      });
+    }
+
+    async function sendSingleRequest(powHeaders = {}) {
+      const res = await fetch("/api/health", {
+        headers: {
+          "X-API-Key": CLIENT_ID,
+          ...powHeaders
+        }
+      });
+
+      const data = await res.json();
+
+      if (res.status === 200) {
+        log(`200 OK -> ${JSON.stringify(data)}`);
+        return;
+      }
+
+      if (res.status === 429 && data.challenge) {
+        const ch = data.challenge;
+        log(`429 Rate Limited (count=${data.request_count ?? "?"}) -> Solving D=${ch.difficulty} in Web Worker...`);
+        try {
+          const { nonce, elapsed } = await solveWithWorker(ch);
+          log(`Solved D=${ch.difficulty} in ${elapsed}ms (nonce=${nonce}). Retrying...`);
+          await sendSingleRequest({
+            "X-PoW-Challenge": btoa(JSON.stringify(ch)),
+            "X-PoW-Nonce": String(nonce)
+          });
+        } catch (err) {
+          log(`Worker failed: ${err.message}`);
+        }
+      } else {
+        log(`${res.status} Error -> ${JSON.stringify(data)}`);
+      }
+    }
+
+    async function sendBurst(count) {
+      log(`--- Sending burst of ${count} requests ---`);
+      for (let i = 0; i < count; i++) {
+        await sendSingleRequest();
+      }
+    }
+  </script>
+</body>
+</html>
