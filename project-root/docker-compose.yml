@@ -10,6 +10,7 @@ services:
       - TARGET_URL=http://backend:8000
       - REDIS_URL=redis://redis:6379
       - HMAC_KEY=dev-secret-key-change-for-evalgateway
+      - PROTECTION_MODE=${PROTECTION_MODE:-pow}
     depends_on:
       - backend
       - redis

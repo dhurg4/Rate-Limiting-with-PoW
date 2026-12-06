@@ -50,28 +50,38 @@ def leading_zero_bits(digest: bytes) -> int:
     return len(digest) * 8 - value.bit_length()
 
 # replay cache
-_used: dict = {}
+MAX_USED_CHALLENGES = 50_000
+CACHE_FULL = "replay_cache_full"
+
+_used: dict[str, int] = {}
 _lock = threading.Lock()
-_sweep = 100 # clean expired ids after every N calls
-_calls = 0
 
 
-# removes expired challenges from cache
 def _expired(current: float) -> None:
-    for cid in [c for c, exp in _used.items() if exp < current]:
-        del _used[cid]
+    """Remove expired entries. Call only while holding _lock."""
+    expired_ids = [
+        challenge_id
+        for challenge_id, expires in _used.items()
+        if expires <= current
+    ]
+    for challenge_id in expired_ids:
+        del _used[challenge_id]
 
-def _mark_used(challenge_id: str, expires: int) -> bool:
-    """Atomic check and mark. Returns False id was already used."""
-    global _calls
+
+def _mark_used(challenge_id: str, expires: int) -> tuple[bool, str]:
+    """Atomically check and record a verified challenge ID."""
     with _lock:
-        _calls += 1
-    if _calls % _sweep == 0:
         _expired(time.time())
-    if challenge_id in _used:
-        return False
-    _used[challenge_id] = expires
-    return True
+
+        if challenge_id in _used:
+            return False, REPLAYED
+
+        # Fail closed instead of evicting unexpired IDs and allowing replays.
+        if len(_used) >= MAX_USED_CHALLENGES:
+            return False, CACHE_FULL
+
+        _used[challenge_id] = expires
+        return True, OK
 
 # Generates the payload
 def generate_challenge(client_id: str,
@@ -113,7 +123,7 @@ def verify_solution(challenge: dict, nonce: int, client_id: str, now: float = No
         return False, BAD_SIGNATURE
     
     #expiration
-    if now > body["expires"]:
+    if now >= body["expires"]:
         return False, EXPIRED
  
     # bound to the client it was issued to
@@ -126,8 +136,9 @@ def verify_solution(challenge: dict, nonce: int, client_id: str, now: float = No
         return False, BAD_POW
  
     # atomic mark as used (handles concurrent submissions)
-    if not mark_used(body["id"], body["expires"]):
-        return False, REPLAYED
+    marked, reason = mark_used(body["id"], body["expires"])
+    if not marked:
+    	return False, reason
  
     return True, OK
 
