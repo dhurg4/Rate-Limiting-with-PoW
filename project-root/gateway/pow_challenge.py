@@ -71,7 +71,7 @@ def _expired(current: float) -> None:
 
 
 def _mark_used(challenge_id: str, expires: int) -> tuple[bool, str]:
-    """Record a challenge ID once and evict the least recently used if full."""
+    """Record a challenge ID once; never evict an unexpired used ID."""
     with _lock:
         _expired(time.time())
 
@@ -80,12 +80,10 @@ def _mark_used(challenge_id: str, expires: int) -> tuple[bool, str]:
             _used.move_to_end(challenge_id)
             return False, REPLAYED
 
+        if len(_used) >= MAX_USED_CHALLENGES:
+            return False, CACHE_FULL
+
         _used[challenge_id] = expires
-        _used.move_to_end(challenge_id)
-
-        if len(_used) > MAX_USED_CHALLENGES:
-            _used.popitem(last=False)
-
         return True, OK
 
 
