@@ -16,7 +16,9 @@ from sliding_window_log import SlidingWindowLog
 
 app = FastAPI(title="Adaptive Rate-Limiting & PoW Gateway")
 
-app.mount("/static", StaticFiles(directory="/app/client"), name="static")
+CLIENT_DIR = os.getenv("CLIENT_DIR", "/app/client")
+
+app.mount("/static", StaticFiles(directory=CLIENT_DIR), name="static")
 
 TARGET_URL = os.getenv("TARGET_URL", "http://backend:8000").rstrip("/")
 WINDOW_SIZE = float(os.getenv("WINDOW_SIZE", "60"))
@@ -26,6 +28,19 @@ PROTECTION_MODE = os.getenv("PROTECTION_MODE", "pow").lower().replace("-", "_")
 if PROTECTION_MODE not in {"pow", "rate_limit_only"}:
     raise RuntimeError("PROTECTION_MODE must be 'pow' or 'rate_limit_only'")
 
+# Identify clients by source IP unless this is set
+# X-API-Key header is chosen by caller, trusting it lets attacker invent a new identity, dodging limiter
+# Enable only in testbed
+TRUST_CLIENT_KEY = os.getenv("TRUST_CLIENT_KEY", "false").lower() in {
+	"1", "true", "yes",
+}
+
+# Optional hard ceiling (pow mode only)
+HARD_LIMIT_FACTOR = float(os.getenv("HARD_LIMIT_FACTOR", "0"))
+HARD_LIMIT = (
+    int(BASE_THRESHOLD * HARD_LIMIT_FACTOR) if HARD_LIMIT_FACTOR > 0 else 0
+)
+
 # Use the settings from pow_challenge.py: default 15 bits, maximum 20.
 D_MIN = pow_challenge.DIFFICULTY
 D_MAX = pow_challenge.MAX_DIFFICULTY
@@ -33,6 +48,13 @@ D_MAX = pow_challenge.MAX_DIFFICULTY
 limiter = SlidingWindowLog(
     window_size=WINDOW_SIZE,
     max_requests=BASE_THRESHOLD,
+)
+
+print(
+    f"[gateway] mode={PROTECTION_MODE} window={WINDOW_SIZE}s "
+    f"threshold={BASE_THRESHOLD} difficulty={D_MIN}..{D_MAX} "
+    f"hard_limit={HARD_LIMIT or 'off'} trust_client_key={TRUST_CLIENT_KEY}",
+    flush=True,
 )
 
 
@@ -53,10 +75,11 @@ def compute_adaptive_difficulty(request_count: int) -> int:
 
 
 def get_client_id(request: Request) -> str:
-    """Use the test client key, or the source IP when no key is supplied."""
-    client_key = request.headers.get("X-API-Key")
-    if client_key:
-        return client_key[:256]
+    """Source IP by default; the X-API-Key header only if explicitly trusted."""
+    if TRUST_CLIENT_KEY:
+        client_key = request.headers.get("X-API-Key")
+        if client_key:
+            return client_key[:256]
 
     return request.client.host if request.client else "unknown"
 
