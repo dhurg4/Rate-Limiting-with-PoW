@@ -1,0 +1,13 @@
+scenario,role,client_id,request_number,outcome,status,attempts,challenges,difficulty,solve_ms,generation_ms,verification_ms,total_ms
+burst_solve,client_solves_pow,eval-bf9c61c4-burst_solve-0,1,accepted,200,1,0,,0.0,0.0,0.0,81.138
+burst_solve,client_solves_pow,eval-bf9c61c4-burst_solve-0,2,accepted,200,1,0,,0.0,0.0,0.0,59.106
+burst_solve,client_solves_pow,eval-bf9c61c4-burst_solve-0,3,accepted,200,1,0,,0.0,0.0,0.0,61.609
+burst_solve,client_solves_pow,eval-bf9c61c4-burst_solve-0,4,accepted,200,1,0,,0.0,0.0,0.0,60.614
+burst_solve,client_solves_pow,eval-bf9c61c4-burst_solve-0,5,accepted,200,1,0,,0.0,0.0,0.0,59.603
+burst_solve,client_solves_pow,eval-bf9c61c4-burst_solve-0,6,accepted,200,2,1,15,5.624,0.091,0.039,66.008
+burst_solve,client_solves_pow,eval-bf9c61c4-burst_solve-0,7,accepted,200,2,1,15,15.635,0.059,0.054,77.285
+burst_solve,client_solves_pow,eval-bf9c61c4-burst_solve-0,8,accepted,200,2,1,15,28.249,0.051,0.032,87.985
+burst_solve,client_solves_pow,eval-bf9c61c4-burst_solve-0,9,accepted,200,2,1,15,54.278,0.048,0.038,112.977
+burst_solve,client_solves_pow,eval-bf9c61c4-burst_solve-0,10,accepted,200,2,1,16,84.612,0.044,0.043,146.989
+burst_solve,client_solves_pow,eval-bf9c61c4-burst_solve-0,11,accepted,200,2,1,16,129.12,0.045,0.053,189.486
+burst_solve,client_solves_pow,eval-bf9c61c4-burst_solve-0,12,accepted,200,2,1,16,12.163,0.051,0.033,71.51

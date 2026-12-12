@@ -1,0 +1,13 @@
+scenario,role,client_id,request_number,outcome,status,attempts,challenges,difficulty,solve_ms,generation_ms,verification_ms,total_ms
+burst_solve,client_solves_pow,eval-3d894458-burst_solve-0,1,accepted,200,1,0,,0.0,0.0,0.0,82.722
+burst_solve,client_solves_pow,eval-3d894458-burst_solve-0,2,accepted,200,1,0,,0.0,0.0,0.0,59.206
+burst_solve,client_solves_pow,eval-3d894458-burst_solve-0,3,accepted,200,1,0,,0.0,0.0,0.0,64.183
+burst_solve,client_solves_pow,eval-3d894458-burst_solve-0,4,accepted,200,1,0,,0.0,0.0,0.0,63.3
+burst_solve,client_solves_pow,eval-3d894458-burst_solve-0,5,accepted,200,1,0,,0.0,0.0,0.0,61.226
+burst_solve,client_solves_pow,eval-3d894458-burst_solve-0,6,rejected,429,1,0,,0.0,0.0,0.0,1.043
+burst_solve,client_solves_pow,eval-3d894458-burst_solve-0,7,rejected,429,1,0,,0.0,0.0,0.0,1.793
+burst_solve,client_solves_pow,eval-3d894458-burst_solve-0,8,rejected,429,1,0,,0.0,0.0,0.0,1.144
+burst_solve,client_solves_pow,eval-3d894458-burst_solve-0,9,rejected,429,1,0,,0.0,0.0,0.0,1.183
+burst_solve,client_solves_pow,eval-3d894458-burst_solve-0,10,rejected,429,1,0,,0.0,0.0,0.0,1.193
+burst_solve,client_solves_pow,eval-3d894458-burst_solve-0,11,rejected,429,1,0,,0.0,0.0,0.0,0.861
+burst_solve,client_solves_pow,eval-3d894458-burst_solve-0,12,rejected,429,1,0,,0.0,0.0,0.0,0.848

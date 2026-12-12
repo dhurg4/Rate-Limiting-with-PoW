@@ -1,0 +1,13 @@
+scenario,role,client_id,request_number,outcome,status,attempts,challenges,difficulty,solve_ms,generation_ms,verification_ms,total_ms
+burst_invalid,bot_sends_invalid_pow,eval-8635cfda-burst_invalid-0,1,accepted,200,1,0,,0.0,0.0,0.0,63.574
+burst_invalid,bot_sends_invalid_pow,eval-8635cfda-burst_invalid-0,2,accepted,200,1,0,,0.0,0.0,0.0,58.545
+burst_invalid,bot_sends_invalid_pow,eval-8635cfda-burst_invalid-0,3,accepted,200,1,0,,0.0,0.0,0.0,57.1
+burst_invalid,bot_sends_invalid_pow,eval-8635cfda-burst_invalid-0,4,accepted,200,1,0,,0.0,0.0,0.0,63.504
+burst_invalid,bot_sends_invalid_pow,eval-8635cfda-burst_invalid-0,5,accepted,200,1,0,,0.0,0.0,0.0,66.034
+burst_invalid,bot_sends_invalid_pow,eval-8635cfda-burst_invalid-0,6,rejected,403,2,1,15,0.0,0.136,0.06,3.917
+burst_invalid,bot_sends_invalid_pow,eval-8635cfda-burst_invalid-0,7,rejected,403,2,1,15,0.0,0.071,0.045,3.457
+burst_invalid,bot_sends_invalid_pow,eval-8635cfda-burst_invalid-0,8,rejected,403,2,1,15,0.0,0.031,0.032,2.193
+burst_invalid,bot_sends_invalid_pow,eval-8635cfda-burst_invalid-0,9,rejected,403,2,1,15,0.0,0.016,0.018,1.699
+burst_invalid,bot_sends_invalid_pow,eval-8635cfda-burst_invalid-0,10,rejected,403,2,1,16,0.0,0.014,0.019,1.609
+burst_invalid,bot_sends_invalid_pow,eval-8635cfda-burst_invalid-0,11,rejected,403,2,1,16,0.0,0.016,0.02,1.564
+burst_invalid,bot_sends_invalid_pow,eval-8635cfda-burst_invalid-0,12,rejected,403,2,1,16,0.0,0.016,0.019,1.487

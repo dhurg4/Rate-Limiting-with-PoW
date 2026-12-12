@@ -1,0 +1,6 @@
+scenario,role,client_id,request_number,outcome,status,attempts,challenges,difficulty,solve_ms,generation_ms,verification_ms,total_ms
+normal,legitimate,eval-dc092263-normal-0,1,accepted,200,1,0,,0.0,0.0,0.0,94.955
+normal,legitimate,eval-dc092263-normal-0,2,accepted,200,1,0,,0.0,0.0,0.0,60.621
+normal,legitimate,eval-dc092263-normal-0,3,accepted,200,1,0,,0.0,0.0,0.0,58.665
+normal,legitimate,eval-dc092263-normal-0,4,accepted,200,1,0,,0.0,0.0,0.0,60.771
+normal,legitimate,eval-dc092263-normal-0,5,accepted,200,1,0,,0.0,0.0,0.0,62.388
