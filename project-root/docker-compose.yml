@@ -11,6 +11,12 @@ services:
       - REDIS_URL=redis://redis:6379
       - HMAC_KEY=dev-secret-key-change-for-evalgateway
       - PROTECTION_MODE=${PROTECTION_MODE:-pow}
+      # for test bed only: lets browser UI and eval harness to act as separate clients via X-API-Key
+      # set to false to identify by IP
+      - TRUST_CLIENT_KEY=${TRUST_CLIENT_KEY:-true}
+      - HARD_LIMIT_FACTOR=${HARD_LIMIT_FACTOR:-0}
+      - POW_BASE_DIFFICULTY=${POW_BASE_DIFFICULTY:-15}
+      - POW_MAX_DIFFICULTY=${POW_MAX_DIFFICULTY:-20}
     depends_on:
       - backend
       - redis
