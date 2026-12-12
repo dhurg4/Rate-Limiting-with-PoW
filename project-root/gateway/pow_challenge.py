@@ -9,8 +9,14 @@ import warnings
 from collections import OrderedDict
 
 CHALLENGE_EXPIRATION = 60
-DIFFICULTY = 15  # Leading zero bits
-MAX_DIFFICULTY = 20  # Hard cap
+DIFFICULTY = int(os.environ.get("POW_BASE_DIFFICULTY", "15"))
+MAX_DIFFICULTY = int(os.environ.get("POW_MAX_DIFFICULTY", "20"))  # Hard cap
+
+if not 1 <= DIFFICULTY <= MAX_DIFFICULTY <= 40:
+    raise RuntimeError(
+        "Need 1 <= POW_BASE_DIFFICULTY <= POW_MAX_DIFFICULTY <= 40 "
+        f"(got {DIFFICULTY}, {MAX_DIFFICULTY})"
+    )
 
 # Stable result codes used by the gateway
 OK = "ok"
@@ -67,7 +73,7 @@ def _expired(current: float) -> None:
         if expires <= current
     ]
     for challenge_id in expired_ids:
-        del _used[challenge_id]
+         del _used[challenge_id]
 
 
 def _mark_used(challenge_id: str, expires: int) -> tuple[bool, str]:
