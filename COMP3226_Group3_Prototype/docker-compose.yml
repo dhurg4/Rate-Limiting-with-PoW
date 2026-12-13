@@ -1,0 +1,24 @@
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: uvicorn target.testbed_app:app --host 0.0.0.0 --port 8000
+    expose:
+      - "8000"
+
+  gateway:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: uvicorn main:app --host 0.0.0.0 --port 8080
+    ports:
+      - "8080:8080"
+    environment:
+      - TARGET_URL=http://backend:8000
+      - WINDOW_SIZE=60
+      - BASE_THRESHOLD=5
+      - PROTECTION_MODE=pow
+      - HMAC_KEY=super-secret-demo-key
+    depends_on:
+      - backend

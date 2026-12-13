@@ -1,0 +1,6 @@
+scenario,role,client_id,request_number,outcome,status,attempts,challenges,difficulty,solve_ms,generation_ms,verification_ms,total_ms
+normal,legitimate,eval-8b340dd8-normal-0,1,accepted,200,1,0,,0.0,0.0,0.0,65.275
+normal,legitimate,eval-8b340dd8-normal-0,2,accepted,200,1,0,,0.0,0.0,0.0,85.898
+normal,legitimate,eval-8b340dd8-normal-0,3,accepted,200,1,0,,0.0,0.0,0.0,64.431
+normal,legitimate,eval-8b340dd8-normal-0,4,accepted,200,1,0,,0.0,0.0,0.0,60.073
+normal,legitimate,eval-8b340dd8-normal-0,5,accepted,200,1,0,,0.0,0.0,0.0,61.549

@@ -1,0 +1,13 @@
+scenario,role,client_id,request_number,outcome,status,attempts,challenges,difficulty,solve_ms,generation_ms,verification_ms,total_ms
+burst_invalid,bot_sends_invalid_pow,eval-6e4f5d8d-burst_invalid-0,1,accepted,200,1,0,,0.0,0.0,0.0,62.784
+burst_invalid,bot_sends_invalid_pow,eval-6e4f5d8d-burst_invalid-0,2,accepted,200,1,0,,0.0,0.0,0.0,61.679
+burst_invalid,bot_sends_invalid_pow,eval-6e4f5d8d-burst_invalid-0,3,accepted,200,1,0,,0.0,0.0,0.0,59.947
+burst_invalid,bot_sends_invalid_pow,eval-6e4f5d8d-burst_invalid-0,4,accepted,200,1,0,,0.0,0.0,0.0,58.611
+burst_invalid,bot_sends_invalid_pow,eval-6e4f5d8d-burst_invalid-0,5,accepted,200,1,0,,0.0,0.0,0.0,65.886
+burst_invalid,bot_sends_invalid_pow,eval-6e4f5d8d-burst_invalid-0,6,rejected,403,2,1,15,0.0,0.087,0.06,3.814
+burst_invalid,bot_sends_invalid_pow,eval-6e4f5d8d-burst_invalid-0,7,rejected,403,2,1,15,0.0,0.05,0.051,2.981
+burst_invalid,bot_sends_invalid_pow,eval-6e4f5d8d-burst_invalid-0,8,rejected,403,2,1,15,0.0,0.044,0.036,2.533
+burst_invalid,bot_sends_invalid_pow,eval-6e4f5d8d-burst_invalid-0,9,rejected,403,2,1,15,0.0,0.03,0.049,2.154
+burst_invalid,bot_sends_invalid_pow,eval-6e4f5d8d-burst_invalid-0,10,rejected,403,2,1,16,0.0,0.03,0.028,2.307
+burst_invalid,bot_sends_invalid_pow,eval-6e4f5d8d-burst_invalid-0,11,rejected,403,2,1,16,0.0,0.02,0.023,1.957
+burst_invalid,bot_sends_invalid_pow,eval-6e4f5d8d-burst_invalid-0,12,rejected,403,2,1,16,0.0,0.02,0.032,1.921

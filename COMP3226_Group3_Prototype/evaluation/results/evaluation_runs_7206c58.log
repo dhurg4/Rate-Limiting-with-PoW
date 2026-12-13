@@ -1,0 +1,60 @@
+normal: transactions=5, accepted=5, rejected=0, unanswered_challenges=0, accepted_per_second=16.08, median_ms=60.45, p95_ms=71.52
+Saved request results to evaluation_rate_limit_only_b6e584bc.csv
+normal: transactions=5, accepted=5, rejected=0, unanswered_challenges=0, accepted_per_second=16.27, median_ms=59.65, p95_ms=64.62
+Saved request results to evaluation_rate_limit_only_3a3fa68d.csv
+normal: transactions=5, accepted=5, rejected=0, unanswered_challenges=0, accepted_per_second=16.18, median_ms=60.14, p95_ms=67.32
+Saved request results to evaluation_rate_limit_only_c712a9a3.csv
+burst_ignore: transactions=12, accepted=5, rejected=7, unanswered_challenges=0, accepted_per_second=15.62, median_ms=1.48, p95_ms=65.38
+Saved request results to evaluation_rate_limit_only_4122bfca.csv
+burst_ignore: transactions=12, accepted=5, rejected=7, unanswered_challenges=0, accepted_per_second=15.41, median_ms=2.05, p95_ms=65.69
+Saved request results to evaluation_rate_limit_only_d0d68ac4.csv
+burst_ignore: transactions=12, accepted=5, rejected=7, unanswered_challenges=0, accepted_per_second=15.47, median_ms=2.12, p95_ms=67.07
+Saved request results to evaluation_rate_limit_only_6cb1260a.csv
+flood_ignore: transactions=300, accepted=25, rejected=275, unanswered_challenges=0, accepted_per_second=51.26, median_ms=1.28, p95_ms=79.35
+Saved request results to evaluation_rate_limit_only_8b4083a5.csv
+flood_ignore: transactions=300, accepted=25, rejected=275, unanswered_challenges=0, accepted_per_second=51.68, median_ms=1.26, p95_ms=79.54
+Saved request results to evaluation_rate_limit_only_9cbada5d.csv
+flood_ignore: transactions=300, accepted=25, rejected=275, unanswered_challenges=0, accepted_per_second=52.07, median_ms=1.30, p95_ms=79.16
+Saved request results to evaluation_rate_limit_only_4124fc7e.csv
+mixed: transactions=60, accepted=25, rejected=35, unanswered_challenges=0, accepted_per_second=59.71, median_ms=1.87, p95_ms=85.86
+Saved request results to evaluation_rate_limit_only_32a070e7.csv
+mixed: transactions=60, accepted=25, rejected=35, unanswered_challenges=0, accepted_per_second=59.49, median_ms=2.25, p95_ms=87.23
+Saved request results to evaluation_rate_limit_only_3e7c890a.csv
+mixed: transactions=60, accepted=25, rejected=35, unanswered_challenges=0, accepted_per_second=59.79, median_ms=1.80, p95_ms=86.16
+Saved request results to evaluation_rate_limit_only_16b3bf51.csv
+normal: transactions=5, accepted=5, rejected=0, unanswered_challenges=0, accepted_per_second=16.08, median_ms=61.49, p95_ms=69.19
+Saved request results to evaluation_pow_761b54aa.csv
+normal: transactions=5, accepted=5, rejected=0, unanswered_challenges=0, accepted_per_second=16.84, median_ms=58.47, p95_ms=62.82
+Saved request results to evaluation_pow_5a8c0d40.csv
+normal: transactions=5, accepted=5, rejected=0, unanswered_challenges=0, accepted_per_second=15.92, median_ms=62.78, p95_ms=66.66
+Saved request results to evaluation_pow_5279a67d.csv
+burst_ignore: transactions=12, accepted=5, rejected=0, unanswered_challenges=7, accepted_per_second=15.52, median_ms=1.55, p95_ms=67.63
+Saved request results to evaluation_pow_bd28ed27.csv
+burst_ignore: transactions=12, accepted=5, rejected=0, unanswered_challenges=7, accepted_per_second=15.88, median_ms=1.80, p95_ms=63.35
+Saved request results to evaluation_pow_be168190.csv
+burst_ignore: transactions=12, accepted=5, rejected=0, unanswered_challenges=7, accepted_per_second=15.33, median_ms=2.32, p95_ms=64.02
+Saved request results to evaluation_pow_4b1ca3dc.csv
+burst_invalid: transactions=12, accepted=5, rejected=7, unanswered_challenges=0, accepted_per_second=15.29, median_ms=3.40, p95_ms=65.89
+Saved request results to evaluation_pow_6e4f5d8d.csv
+burst_invalid: transactions=12, accepted=5, rejected=7, unanswered_challenges=0, accepted_per_second=15.66, median_ms=2.51, p95_ms=64.90
+Saved request results to evaluation_pow_46edaa76.csv
+burst_invalid: transactions=12, accepted=5, rejected=7, unanswered_challenges=0, accepted_per_second=15.66, median_ms=2.92, p95_ms=63.64
+Saved request results to evaluation_pow_61ed376f.csv
+burst_solve: transactions=12, accepted=12, rejected=0, unanswered_challenges=0, accepted_per_second=11.51, median_ms=65.55, p95_ms=197.39
+Saved request results to evaluation_pow_8e54e87d.csv
+burst_solve: transactions=12, accepted=12, rejected=0, unanswered_challenges=0, accepted_per_second=11.65, median_ms=78.93, p95_ms=160.21
+Saved request results to evaluation_pow_b939f4e4.csv
+burst_solve: transactions=12, accepted=12, rejected=0, unanswered_challenges=0, accepted_per_second=11.21, median_ms=68.58, p95_ms=159.26
+Saved request results to evaluation_pow_79c4aa35.csv
+flood_ignore: transactions=300, accepted=25, rejected=0, unanswered_challenges=275, accepted_per_second=50.98, median_ms=1.40, p95_ms=80.05
+Saved request results to evaluation_pow_bdaaddd0.csv
+flood_ignore: transactions=300, accepted=25, rejected=0, unanswered_challenges=275, accepted_per_second=51.05, median_ms=1.36, p95_ms=79.95
+Saved request results to evaluation_pow_28b2d4a9.csv
+flood_ignore: transactions=300, accepted=25, rejected=0, unanswered_challenges=275, accepted_per_second=50.87, median_ms=1.42, p95_ms=78.79
+Saved request results to evaluation_pow_3b1906ee.csv
+mixed: transactions=60, accepted=32, rejected=0, unanswered_challenges=28, accepted_per_second=29.46, median_ms=74.62, p95_ms=91.61
+Saved request results to evaluation_pow_ed6b7889.csv
+mixed: transactions=60, accepted=32, rejected=0, unanswered_challenges=28, accepted_per_second=30.86, median_ms=66.64, p95_ms=87.72
+Saved request results to evaluation_pow_41be5f50.csv
+mixed: transactions=60, accepted=32, rejected=0, unanswered_challenges=28, accepted_per_second=32.63, median_ms=65.27, p95_ms=88.37
+Saved request results to evaluation_pow_062c1008.csv

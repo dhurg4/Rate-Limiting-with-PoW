@@ -1,0 +1,13 @@
+scenario,role,client_id,request_number,outcome,status,attempts,challenges,difficulty,solve_ms,generation_ms,verification_ms,total_ms
+burst_ignore,bot_ignores_pow,eval-bd28ed27-burst_ignore-0,1,accepted,200,1,0,,0.0,0.0,0.0,67.628
+burst_ignore,bot_ignores_pow,eval-bd28ed27-burst_ignore-0,2,accepted,200,1,0,,0.0,0.0,0.0,64.256
+burst_ignore,bot_ignores_pow,eval-bd28ed27-burst_ignore-0,3,accepted,200,1,0,,0.0,0.0,0.0,59.662
+burst_ignore,bot_ignores_pow,eval-bd28ed27-burst_ignore-0,4,accepted,200,1,0,,0.0,0.0,0.0,58.918
+burst_ignore,bot_ignores_pow,eval-bd28ed27-burst_ignore-0,5,accepted,200,1,0,,0.0,0.0,0.0,61.195
+burst_ignore,bot_ignores_pow,eval-bd28ed27-burst_ignore-0,6,challenged_unanswered,429,1,1,15,0.0,0.096,0.0,1.474
+burst_ignore,bot_ignores_pow,eval-bd28ed27-burst_ignore-0,7,challenged_unanswered,429,1,1,15,0.0,0.027,0.0,1.626
+burst_ignore,bot_ignores_pow,eval-bd28ed27-burst_ignore-0,8,challenged_unanswered,429,1,1,15,0.0,0.041,0.0,1.341
+burst_ignore,bot_ignores_pow,eval-bd28ed27-burst_ignore-0,9,challenged_unanswered,429,1,1,15,0.0,0.031,0.0,1.195
+burst_ignore,bot_ignores_pow,eval-bd28ed27-burst_ignore-0,10,challenged_unanswered,429,1,1,16,0.0,0.028,0.0,1.122
+burst_ignore,bot_ignores_pow,eval-bd28ed27-burst_ignore-0,11,challenged_unanswered,429,1,1,16,0.0,0.026,0.0,1.296
+burst_ignore,bot_ignores_pow,eval-bd28ed27-burst_ignore-0,12,challenged_unanswered,429,1,1,16,0.0,0.028,0.0,1.178

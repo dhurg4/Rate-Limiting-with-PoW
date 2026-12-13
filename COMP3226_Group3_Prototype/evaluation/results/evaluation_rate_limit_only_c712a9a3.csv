@@ -1,0 +1,6 @@
+scenario,role,client_id,request_number,outcome,status,attempts,challenges,difficulty,solve_ms,generation_ms,verification_ms,total_ms
+normal,legitimate,eval-c712a9a3-normal-0,1,accepted,200,1,0,,0.0,0.0,0.0,67.317
+normal,legitimate,eval-c712a9a3-normal-0,2,accepted,200,1,0,,0.0,0.0,0.0,60.115
+normal,legitimate,eval-c712a9a3-normal-0,3,accepted,200,1,0,,0.0,0.0,0.0,59.588
+normal,legitimate,eval-c712a9a3-normal-0,4,accepted,200,1,0,,0.0,0.0,0.0,60.137
+normal,legitimate,eval-c712a9a3-normal-0,5,accepted,200,1,0,,0.0,0.0,0.0,61.289

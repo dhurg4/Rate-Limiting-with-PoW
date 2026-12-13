@@ -1,0 +1,13 @@
+scenario,role,client_id,request_number,outcome,status,attempts,challenges,difficulty,solve_ms,generation_ms,verification_ms,total_ms
+burst_ignore,bot_ignores_pow,eval-47e17644-burst_ignore-0,1,accepted,200,1,0,,0.0,0.0,0.0,66.408
+burst_ignore,bot_ignores_pow,eval-47e17644-burst_ignore-0,2,accepted,200,1,0,,0.0,0.0,0.0,65.236
+burst_ignore,bot_ignores_pow,eval-47e17644-burst_ignore-0,3,accepted,200,1,0,,0.0,0.0,0.0,65.065
+burst_ignore,bot_ignores_pow,eval-47e17644-burst_ignore-0,4,accepted,200,1,0,,0.0,0.0,0.0,63.434
+burst_ignore,bot_ignores_pow,eval-47e17644-burst_ignore-0,5,accepted,200,1,0,,0.0,0.0,0.0,73.323
+burst_ignore,bot_ignores_pow,eval-47e17644-burst_ignore-0,6,rejected,429,1,0,,0.0,0.0,0.0,2.106
+burst_ignore,bot_ignores_pow,eval-47e17644-burst_ignore-0,7,rejected,429,1,0,,0.0,0.0,0.0,1.825
+burst_ignore,bot_ignores_pow,eval-47e17644-burst_ignore-0,8,rejected,429,1,0,,0.0,0.0,0.0,1.389
+burst_ignore,bot_ignores_pow,eval-47e17644-burst_ignore-0,9,rejected,429,1,0,,0.0,0.0,0.0,1.715
+burst_ignore,bot_ignores_pow,eval-47e17644-burst_ignore-0,10,rejected,429,1,0,,0.0,0.0,0.0,1.687
+burst_ignore,bot_ignores_pow,eval-47e17644-burst_ignore-0,11,rejected,429,1,0,,0.0,0.0,0.0,1.498
+burst_ignore,bot_ignores_pow,eval-47e17644-burst_ignore-0,12,rejected,429,1,0,,0.0,0.0,0.0,1.134
