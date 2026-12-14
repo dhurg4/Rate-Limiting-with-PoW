@@ -8,25 +8,163 @@ How to use:
 
 ## Evaluation
 
-### Test configuration
+# Adaptive PoW Rate-Limiting Gateway
 
-Both gateway modes used the following settings:
+This prototype places a FastAPI gateway between clients and a protected backend. The gateway tracks requests using a per-client sliding window. It either rejects requests above the threshold or issues an adaptive Proof-of-Work (PoW) challenge.
+
+## Components
+
+- `src/main.py` — gateway, rate-limit and PoW modes, challenge verification
+- `src/sliding_window_log.py` — per-client sliding-window request tracking
+- `src/pow_challenge.py` — signed challenges and replay protection
+- `src/client/pow_worker.js` — browser Worker that solves PoW challenges
+- `target/testbed_app.py` — protected backend test application
+- `evaluation/evaluation_harness.py` — workload generator and CSV output
+- `evaluation/plot_evaluation.py` — evaluation figures and PoW solve-time CSV
+
+Rate-limiter and replay-cache state are stored in gateway memory; this prototype does not use Redis. The replay cache is bounded and expiry-aware. It tracks LRU order, but does not evict unexpired IDs when full: new entries are rejected until expired entries are removed.
+
+## Requirements
+
+- Docker Engine and Docker Compose v2
+- Python 3 for the harness and unit tests
+- Matplotlib for generating plots
+
+The Docker image installs the gateway dependencies from `requirements.txt`. The evaluation harness and unit tests use Python’s standard library.
+
+## Start the testbed
+
+Run these commands from this directory:
+
+```bash
+cd ~/projects/Rate-Limiting-with-PoW/COMP3226_Group3_Prototype
+```
+
+The checked-in `docker-compose.yml` sets PoW mode directly and does not pass all evaluation settings. Create a temporary Compose override so you can choose the mode and keep the settings consistent without changing the tracked Compose file:
+
+```bash
+PROJECT_ROOT="$PWD"
+COMPOSE_OVERRIDE="/tmp/rate-pow-evaluation.override.yml"
+
+cat > "$COMPOSE_OVERRIDE" <<'YAML'
+services:
+  gateway:
+    environment:
+      WINDOW_SIZE: "${WINDOW_SIZE:-60}"
+      BASE_THRESHOLD: "${BASE_THRESHOLD:-5}"
+      PROTECTION_MODE: "${PROTECTION_MODE:-pow}"
+      TRUST_CLIENT_KEY: "${TRUST_CLIENT_KEY:-true}"
+      HARD_LIMIT_FACTOR: "${HARD_LIMIT_FACTOR:-0}"
+      POW_BASE_DIFFICULTY: "${POW_BASE_DIFFICULTY:-15}"
+      POW_MAX_DIFFICULTY: "${POW_MAX_DIFFICULTY:-20}"
+      HMAC_KEY: "${HMAC_KEY:-super-secret-demo-key}"
+YAML
+```
+
+Start the testbed in PoW mode:
+
+```bash
+sudo env PROTECTION_MODE=pow \
+  WINDOW_SIZE=60 BASE_THRESHOLD=5 \
+  TRUST_CLIENT_KEY=true HARD_LIMIT_FACTOR=0 \
+  POW_BASE_DIFFICULTY=15 POW_MAX_DIFFICULTY=20 \
+  docker compose \
+  -f "$PROJECT_ROOT/docker-compose.yml" \
+  -f "$COMPOSE_OVERRIDE" \
+  up -d --build --force-recreate
+```
+
+Check the gateway configuration and backend health:
+
+```bash
+sudo docker compose \
+  -f "$PROJECT_ROOT/docker-compose.yml" \
+  -f "$COMPOSE_OVERRIDE" \
+  exec gateway sh -c \
+  'env | sort | grep -E "^(PROTECTION_MODE|WINDOW_SIZE|BASE_THRESHOLD|TRUST_CLIENT_KEY|HARD_LIMIT_FACTOR|POW_BASE_DIFFICULTY|POW_MAX_DIFFICULTY)="'
+
+curl -i http://localhost:8080/api/health
+```
+
+Open <http://localhost:8080/> to use the browser test page.
+
+### Browser Worker path
+
+The Worker file is served from `/static/pow_worker.js`. In `src/client/index.html`, the Worker should be created with:
+
+```javascript
+new Worker("/static/pow_worker.js")
+```
+
+Check that the file is reachable after starting the gateway:
+
+```bash
+curl -I http://localhost:8080/static/pow_worker.js
+```
+
+The browser page’s **Send Burst** button sends requests sequentially. Use the Python harness below for concurrent-client workloads.
+
+## Switch protection modes
+
+Use the same settings in both modes. Recreate the gateway when changing modes:
+
+```bash
+# Start rate-limit-only mode.
+sudo env PROTECTION_MODE=rate_limit_only \
+  WINDOW_SIZE=60 BASE_THRESHOLD=5 \
+  TRUST_CLIENT_KEY=true HARD_LIMIT_FACTOR=0 \
+  POW_BASE_DIFFICULTY=15 POW_MAX_DIFFICULTY=20 \
+  docker compose \
+  -f "$PROJECT_ROOT/docker-compose.yml" \
+  -f "$COMPOSE_OVERRIDE" \
+  up -d --force-recreate gateway
+
+# Confirm the mode and settings.
+sudo docker compose \
+  -f "$PROJECT_ROOT/docker-compose.yml" \
+  -f "$COMPOSE_OVERRIDE" \
+  exec gateway sh -c \
+  'env | sort | grep -E "^(PROTECTION_MODE|WINDOW_SIZE|BASE_THRESHOLD|TRUST_CLIENT_KEY|HARD_LIMIT_FACTOR|POW_BASE_DIFFICULTY|POW_MAX_DIFFICULTY)="'
+
+# Switch to PoW mode.
+sudo env PROTECTION_MODE=pow \
+  WINDOW_SIZE=60 BASE_THRESHOLD=5 \
+  TRUST_CLIENT_KEY=true HARD_LIMIT_FACTOR=0 \
+  POW_BASE_DIFFICULTY=15 POW_MAX_DIFFICULTY=20 \
+  docker compose \
+  -f "$PROJECT_ROOT/docker-compose.yml" \
+  -f "$COMPOSE_OVERRIDE" \
+  up -d --force-recreate gateway
+```
+
+A gateway restart clears its in-memory request state:
+
+```bash
+sudo docker compose \
+  -f "$PROJECT_ROOT/docker-compose.yml" \
+  -f "$COMPOSE_OVERRIDE" \
+  restart gateway
+
+until curl -fsS http://localhost:8080/api/health >/dev/null 2>&1; do
+  sleep 0.2
+done
+```
+
+## Evaluation configuration and workloads
+
+Both modes use:
 
 | Setting | Value |
 |---|---:|
-| Sliding-window duration | 60 seconds |
-| Request threshold | 5 requests |
-| PoW difficulty range | 15–20 bits |
+| Sliding window | 60 seconds |
+| Request threshold | 5 |
+| PoW difficulty | 15–20 bits |
 | `HARD_LIMIT_FACTOR` | `0` |
 | `TRUST_CLIENT_KEY` | `true` |
 
-`TRUST_CLIENT_KEY=true` lets the harness and browser use separate client IDs. This is a testbed setting because clients can choose their own keys.
+`TRUST_CLIENT_KEY=true` lets the harness represent different clients using client-provided keys. This is a testbed setting; the key is not a secure identity because a client can choose it.
 
-The gateway stores rate-limiter and replay-cache state in its own memory. The gateway was restarted between trials to reset the request window. Each condition was run in three separate trials.
-
-### Workloads
-
-The harness ran these conditions:
+The harness runs the following conditions:
 
 | Mode | Scenario | Requests |
 |---|---|---:|
@@ -41,46 +179,39 @@ The harness ran these conditions:
 | PoW | Flood ignoring PoW | 300 |
 | PoW | Mixed ordinary and bot clients | 60 |
 
-The flood workload used five concurrent client profiles, each sending 60 requests sequentially. It therefore represents 300 requests across concurrent clients, not 300 simultaneous requests. The mixed workload ran one ordinary client alongside four bot profiles.
+The flood workload uses five concurrent client profiles, each sending 60 requests sequentially. It represents 300 requests across concurrent clients, not 300 simultaneous requests. The mixed workload uses one ordinary client alongside four bot profiles.
 
-### Prepare the Compose settings
+Each condition uses three independent trials. The gateway is restarted before each trial to reset its in-memory request state.
 
-The commands below require `docker-compose.yml` to pass the settings into the gateway using variable interpolation. The gateway environment section should include:
+## Run the complete three-trial matrix
 
-```yaml
-      - TARGET_URL=http://backend:8000
-      - WINDOW_SIZE=${WINDOW_SIZE:-60}
-      - BASE_THRESHOLD=${BASE_THRESHOLD:-5}
-      - PROTECTION_MODE=${PROTECTION_MODE:-pow}
-      - TRUST_CLIENT_KEY=${TRUST_CLIENT_KEY:-true}
-      - HARD_LIMIT_FACTOR=${HARD_LIMIT_FACTOR:-0}
-      - POW_BASE_DIFFICULTY=${POW_BASE_DIFFICULTY:-15}
-      - POW_MAX_DIFFICULTY=${POW_MAX_DIFFICULTY:-20}
-      - HMAC_KEY=${HMAC_KEY:-super-secret-demo-key}
-```
-
-### Run the evaluation matrix
-
-Run the following commands from `COMP3226_Group3_Prototype`. The commands save each trial’s CSV in `evaluation/results`, record its commit and configuration in a manifest, and save the harness output in a log.
+Run this block in Bash from the prototype directory. It creates one CSV per trial, a manifest mapping each CSV to its mode, scenario, trial and commit, and a log of harness summaries.
 
 ```bash
-# Save the project and results paths for the commands below.
+# Stop if a command fails or a variable is unset.
+set -euo pipefail
+
+# Save the project and results paths.
 PROJECT_ROOT="$PWD"
 RESULTS_DIR="$PROJECT_ROOT/evaluation/results"
+COMPOSE_OVERRIDE="/tmp/rate-pow-evaluation.override.yml"
 mkdir -p "$RESULTS_DIR"
 
-# Record the current code commit and create unique manifest and log names.
+# Record the tested commit and create unique evidence filenames.
 EVAL_COMMIT="$(git rev-parse --short HEAD)"
 RUN_TAG="$(date -u +%Y%m%dT%H%M%SZ)"
 MANIFEST="$RESULTS_DIR/evaluation_manifest_${EVAL_COMMIT}_${RUN_TAG}.csv"
 RUN_LOG="$RESULTS_DIR/evaluation_runs_${EVAL_COMMIT}_${RUN_TAG}.log"
 
-# Start a manifest with one row per trial.
+# Start the manifest.
 printf '%s\n' \
   'mode,scenario,trial,commit,window_seconds,threshold,pow_base,pow_max,hard_limit_factor,trust_client_key,csv_file' \
   > "$MANIFEST"
 
-# Run one scenario three times, restarting the gateway before every trial.
+# Save harness CSVs in the results directory.
+cd "$RESULTS_DIR"
+
+# Run one scenario three times, resetting gateway state before each trial.
 run_three() {
   local mode="$1"
   local scenario="$2"
@@ -91,54 +222,65 @@ run_three() {
   for trial in 1 2 3; do
     echo "mode=$mode scenario=$scenario trial=$trial commit=$EVAL_COMMIT"
 
-    # Restarting clears the gateway's in-memory request state.
-    sudo docker compose -f "$PROJECT_ROOT/docker-compose.yml" restart gateway
+    # Restart the gateway to clear its in-memory request window.
+    sudo env PROTECTION_MODE="$mode" \
+      WINDOW_SIZE=60 BASE_THRESHOLD=5 \
+      TRUST_CLIENT_KEY=true HARD_LIMIT_FACTOR=0 \
+      POW_BASE_DIFFICULTY=15 POW_MAX_DIFFICULTY=20 \
+      docker compose \
+      -f "$PROJECT_ROOT/docker-compose.yml" \
+      -f "$COMPOSE_OVERRIDE" \
+      restart gateway
 
-    # Wait until the gateway is ready before starting the trial.
+    # Wait until the gateway responds before starting the trial.
     until curl -fsS http://localhost:8080/api/health >/dev/null 2>&1; do
       sleep 0.2
     done
 
-    # Run the scenario. The harness writes its CSV in the current directory.
+    # Run the requested workload. Its CSV is written to the current directory.
     output="$(python3 "$PROJECT_ROOT/evaluation/evaluation_harness.py" \
       --mode "$mode" \
       --scenario "$scenario" \
       --requests 12 \
       --flood-requests 60 \
-      --concurrency 5)" || return 1
+      --concurrency 5)" || {
+        printf '%s\n' "$output" | tee -a "$RUN_LOG"
+        return 1
+      }
 
-    # Keep the summary and the CSV filename in the run log.
+    # Save the trial summary and generated CSV filename in the run log.
     printf '%s\n' "$output" | tee -a "$RUN_LOG"
 
-    # Extract the CSV filename printed by the harness.
+    # Read the generated CSV filename from the harness output.
     csv_file="$(printf '%s\n' "$output" |
       sed -n 's/^Saved request results to //p' | tail -n 1)"
 
     if [ -z "$csv_file" ]; then
-      echo "Could not find the generated CSV filename."
+      echo "Could not find the CSV filename in the harness output."
       return 1
     fi
 
-    # Record the trial and shared configuration in the manifest.
+    # Map the CSV to its mode, scenario, trial, commit, and configuration.
     printf '%s,%s,%s,%s,60,5,15,20,0,true,%s\n' \
       "$mode" "$scenario" "$trial" "$EVAL_COMMIT" "$csv_file" \
       >> "$MANIFEST"
   done
 }
 
-# Save generated CSVs alongside the manifest and run log.
-cd "$RESULTS_DIR"
-
-# Start rate-limit-only mode with the shared configuration.
+# Start rate-limit-only mode with the shared settings.
 sudo env PROTECTION_MODE=rate_limit_only \
   WINDOW_SIZE=60 BASE_THRESHOLD=5 \
   TRUST_CLIENT_KEY=true HARD_LIMIT_FACTOR=0 \
   POW_BASE_DIFFICULTY=15 POW_MAX_DIFFICULTY=20 \
-  docker compose -f "$PROJECT_ROOT/docker-compose.yml" \
+  docker compose \
+  -f "$PROJECT_ROOT/docker-compose.yml" \
+  -f "$COMPOSE_OVERRIDE" \
   up -d --build --force-recreate gateway
 
-# Confirm the active mode and settings before collecting results.
-sudo docker compose -f "$PROJECT_ROOT/docker-compose.yml" \
+# Confirm the running configuration before testing.
+sudo docker compose \
+  -f "$PROJECT_ROOT/docker-compose.yml" \
+  -f "$COMPOSE_OVERRIDE" \
   exec gateway sh -c \
   'env | sort | grep -E "^(PROTECTION_MODE|WINDOW_SIZE|BASE_THRESHOLD|TRUST_CLIENT_KEY|HARD_LIMIT_FACTOR|POW_BASE_DIFFICULTY|POW_MAX_DIFFICULTY)="'
 
@@ -148,16 +290,20 @@ run_three rate_limit_only burst_ignore
 run_three rate_limit_only flood_ignore
 run_three rate_limit_only mixed
 
-# Switch to PoW mode using the same configuration.
+# Switch to PoW mode using the same settings.
 sudo env PROTECTION_MODE=pow \
   WINDOW_SIZE=60 BASE_THRESHOLD=5 \
   TRUST_CLIENT_KEY=true HARD_LIMIT_FACTOR=0 \
   POW_BASE_DIFFICULTY=15 POW_MAX_DIFFICULTY=20 \
-  docker compose -f "$PROJECT_ROOT/docker-compose.yml" \
+  docker compose \
+  -f "$PROJECT_ROOT/docker-compose.yml" \
+  -f "$COMPOSE_OVERRIDE" \
   up -d --force-recreate gateway
 
-# Confirm the active mode and settings before collecting results.
-sudo docker compose -f "$PROJECT_ROOT/docker-compose.yml" \
+# Confirm the running configuration before testing.
+sudo docker compose \
+  -f "$PROJECT_ROOT/docker-compose.yml" \
+  -f "$COMPOSE_OVERRIDE" \
   exec gateway sh -c \
   'env | sort | grep -E "^(PROTECTION_MODE|WINDOW_SIZE|BASE_THRESHOLD|TRUST_CLIENT_KEY|HARD_LIMIT_FACTOR|POW_BASE_DIFFICULTY|POW_MAX_DIFFICULTY)="'
 
@@ -169,14 +315,19 @@ run_three pow burst_solve
 run_three pow flood_ignore
 run_three pow mixed
 
-# Show where this run's manifest and log were saved.
+# Show the manifest and run-log locations.
 echo "Manifest: $MANIFEST"
 echo "Run log:  $RUN_LOG"
+
+# The manifest should contain one header plus 30 trial rows.
+wc -l "$MANIFEST"
 ```
 
-### Expected harness outcomes
+The harness defaults to `http://localhost:8080`. It defines `normal` as five requests; the other scenarios use `--requests 12` or `--flood-requests 60`, as appropriate.
 
-These are the outcomes observed in the recorded three-trial evaluation:
+## Recorded harness outcomes
+
+The following outcomes were recorded at commit `7206c58`:
 
 | Mode | Scenario | Outcome per trial |
 |---|---|---|
@@ -191,36 +342,91 @@ These are the outcomes observed in the recorded three-trial evaluation:
 | PoW | Flood ignoring PoW | 25 accepted, 275 unanswered challenges |
 | PoW | Mixed clients | 32 accepted, 28 unanswered challenges |
 
-The harness results were collected at commit `7206c58`. The ordinary client completed 5 of 12 requests in rate-limit-only mixed trials and 12 of 12 in PoW mixed trials. PoW is a work gate, not a bot classifier: a client that solves a challenge may be accepted, which does not by itself mean the mechanism failed.
+In the mixed workload, the ordinary client completed 5/12 requests in rate-limit-only mode and 12/12 with PoW. PoW is a work gate, not a bot classifier: a client that solves a challenge may be accepted, which does not by itself mean the mechanism failed.
 
-### Run the unit tests
+The recorded latency summaries are:
+
+| Mode | Scenario | Median of trial medians (range), ms | Median of trial P95s (range), ms |
+|---|---|---:|---:|
+| Rate-limit-only | Normal | 60.14 (59.65–60.45) | 67.32 (64.62–71.52) |
+| Rate-limit-only | Burst | 2.05 (1.48–2.12) | 65.69 (65.38–67.07) |
+| Rate-limit-only | Flood | 1.28 (1.26–1.30) | 79.35 (79.16–79.54) |
+| Rate-limit-only | Mixed | 1.87 (1.80–2.25) | 86.16 (85.86–87.23) |
+| PoW | Normal | 61.49 (58.47–62.78) | 66.66 (62.82–69.19) |
+| PoW | Burst ignoring PoW | 1.80 (1.55–2.32) | 64.02 (63.35–67.63) |
+| PoW | Burst with invalid proofs | 2.92 (2.51–3.40) | 64.90 (63.64–65.89) |
+| PoW | Burst solving PoW | 68.58 (65.55–78.93) | 160.21 (159.26–197.39) |
+| PoW | Flood ignoring PoW | 1.40 (1.36–1.42) | 79.95 (78.79–80.05) |
+| PoW | Mixed | 66.64 (65.27–74.62) | 88.37 (87.72–91.61) |
+
+Each summary uses the three trials as the independent runs; requests within a trial are not treated as independent runs. For each trial, latency summaries were computed from its request observations.
+
+## Unit tests
+
+Run the gateway unit tests from the prototype directory:
 
 ```bash
-# Move to the source directory.
-cd "$PROJECT_ROOT/src"
+# Record the code version associated with this test run.
+git rev-parse --short HEAD
 
-# Run all gateway unit tests with a test-only HMAC key.
+# Run all gateway tests using a test-only HMAC key.
+cd src
 HMAC_KEY=test-only-key python3 -m unittest discover \
   -s . -p 'test_*.py' -v
-
-# Return to the prototype directory.
 cd "$PROJECT_ROOT"
 ```
 
-### Generate the plots
+The 16-test result recorded in the evaluation artifacts was collected at commit `7206c58`. Rerun the tests at the final submitted commit and record that hash if the code has changed since then.
 
-The checked-in plot script reads `evaluation_manifest_7206c58.csv`. To regenerate plots for those saved results:
+## Generate plots and PoW solve-time data
+
+Install Matplotlib if it is not available in the Python environment:
 
 ```bash
-# Run the plotting script from the directory containing its manifest and CSV files.
+python3 -m pip install matplotlib
+```
+
+The checked-in plotting script uses `evaluation_manifest_7206c58.csv`. To regenerate figures for those saved results:
+
+```bash
 cd "$PROJECT_ROOT/evaluation/results"
 python3 ../plot_evaluation.py
 ```
 
-The script generates `latency_cdf_by_trial.png`, `request_outcomes_by_scenario.png`, and `pow_solve_durations.csv`. For a new evaluation run, update the manifest filename near the top of `evaluation/plot_evaluation.py` to the new manifest before running it.
+For a new run, use the new manifest created above. This command makes a temporary copy of the plotting script with the new manifest filename; it does not edit the tracked plotting script:
 
-The latency CDF shows request observations within each trial; the three trials, not individual requests, are the independent runs. Its end-to-end latency includes PoW solve time for solved requests. PoW solve durations are also saved separately in `pow_solve_durations.csv`.
+```bash
+# Return to the prototype directory to make the manifest filename available.
+cd "$PROJECT_ROOT"
 
-### Browser resource measurements
+# Copy the plot script and substitute the manifest for the current run.
+MANIFEST_NAME="$(basename "$MANIFEST")"
+sed "s/evaluation_manifest_7206c58.csv/$MANIFEST_NAME/" \
+  "$PROJECT_ROOT/evaluation/plot_evaluation.py" \
+  > "$RESULTS_DIR/plot_evaluation_${RUN_TAG}.py"
 
-Firefox `about:processes` CPU and memory readings were recorded manually for the localhost page process before and during browser tests. They are browser page-process measurements, not Worker-only or gateway measurements. The browser’s “Send Burst” button sends requests sequentially; the concurrent-client flood results come from the Python harness.
+# Generate the plots and separate PoW solve-time CSV in the results directory.
+cd "$RESULTS_DIR"
+python3 "plot_evaluation_${RUN_TAG}.py"
+```
+
+The plotting script generates:
+
+- `latency_cdf_by_trial.png`
+- `request_outcomes_by_scenario.png`
+- `pow_solve_durations.csv`
+
+The latency CDF shows request-level observations within each trial. Its end-to-end transaction time includes PoW solving for solved requests. PoW solve durations are also written separately to `pow_solve_durations.csv`.
+
+## Browser resource measurements
+
+Firefox `about:processes` CPU and memory readings were recorded manually for the localhost page process before and during browser tests. These are browser page-process readings, not Worker-only or gateway measurements. The browser’s burst button is sequential; concurrent-client flood results come from the Python harness.
+
+## Stop the testbed
+
+```bash
+sudo docker compose \
+  -f "$PROJECT_ROOT/docker-compose.yml" \
+  -f "$COMPOSE_OVERRIDE" \
+  down
+```
