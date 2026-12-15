@@ -18,7 +18,11 @@ services:
       - TARGET_URL=http://backend:8000
       - WINDOW_SIZE=60
       - BASE_THRESHOLD=5
-      - PROTECTION_MODE=pow
+      - PROTECTION_MODE=${PROTECTION_MODE:-pow}
+      - TRUST_CLIENT_KEY=${TRUST_CLIENT_KEY:-true}
+      - HARD_LIMIT_FACTOR=${HARD_LIMIT_FACTOR:-0}
+      - POW_BASE_DIFFICULTY=${POW_BASE_DIFFICULTY:-15}
+      - POW_MAX_DIFFICULTY=${POW_MAX_DIFFICULTY:-20}
       - HMAC_KEY=super-secret-demo-key
     depends_on:
       - backend
