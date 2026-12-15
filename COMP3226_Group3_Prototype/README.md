@@ -34,53 +34,24 @@ The Docker image installs the gateway dependencies from `requirements.txt`. The 
 
 ## Start the testbed
 
-Run these commands from this directory:
-
-```bash
-cd ~/projects/Rate-Limiting-with-PoW/COMP3226_Group3_Prototype
-```
-
-The checked-in `docker-compose.yml` sets PoW mode directly and does not pass all evaluation settings. Create a temporary Compose override so you can choose the mode and keep the settings consistent without changing the tracked Compose file:
+Run these commands from the `COMP3226_Group3_Prototype` folder, the folder that contains `docker-compose.yml`:
 
 ```bash
 PROJECT_ROOT="$PWD"
-COMPOSE_OVERRIDE="/tmp/rate-pow-evaluation.override.yml"
-
-cat > "$COMPOSE_OVERRIDE" <<'YAML'
-services:
-  gateway:
-    environment:
-      WINDOW_SIZE: "${WINDOW_SIZE:-60}"
-      BASE_THRESHOLD: "${BASE_THRESHOLD:-5}"
-      PROTECTION_MODE: "${PROTECTION_MODE:-pow}"
-      TRUST_CLIENT_KEY: "${TRUST_CLIENT_KEY:-true}"
-      HARD_LIMIT_FACTOR: "${HARD_LIMIT_FACTOR:-0}"
-      POW_BASE_DIFFICULTY: "${POW_BASE_DIFFICULTY:-15}"
-      POW_MAX_DIFFICULTY: "${POW_MAX_DIFFICULTY:-20}"
-      HMAC_KEY: "${HMAC_KEY:-super-secret-demo-key}"
-YAML
 ```
+
+`docker-compose.yml` passes the evaluation settings to the gateway, with these defaults: PoW mode, a 60-second window, a threshold of 5 requests, difficulty 15 to 20, `TRUST_CLIENT_KEY=true` and `HARD_LIMIT_FACTOR=0`. Override any of them on the command line, as in the examples below.
 
 Start the testbed in PoW mode:
 
 ```bash
-sudo env PROTECTION_MODE=pow \
-  WINDOW_SIZE=60 BASE_THRESHOLD=5 \
-  TRUST_CLIENT_KEY=true HARD_LIMIT_FACTOR=0 \
-  POW_BASE_DIFFICULTY=15 POW_MAX_DIFFICULTY=20 \
-  docker compose \
-  -f "$PROJECT_ROOT/docker-compose.yml" \
-  -f "$COMPOSE_OVERRIDE" \
-  up -d --build --force-recreate
+sudo env PROTECTION_MODE=pow docker compose up -d --build --force-recreate
 ```
 
 Check the gateway configuration and backend health:
 
 ```bash
-sudo docker compose \
-  -f "$PROJECT_ROOT/docker-compose.yml" \
-  -f "$COMPOSE_OVERRIDE" \
-  exec gateway sh -c \
+sudo docker compose exec gateway sh -c \
   'env | sort | grep -E "^(PROTECTION_MODE|WINDOW_SIZE|BASE_THRESHOLD|TRUST_CLIENT_KEY|HARD_LIMIT_FACTOR|POW_BASE_DIFFICULTY|POW_MAX_DIFFICULTY)="'
 
 curl -i http://localhost:8080/api/health
@@ -110,40 +81,20 @@ Use the same settings in both modes. Recreate the gateway when changing modes:
 
 ```bash
 # Start rate-limit-only mode.
-sudo env PROTECTION_MODE=rate_limit_only \
-  WINDOW_SIZE=60 BASE_THRESHOLD=5 \
-  TRUST_CLIENT_KEY=true HARD_LIMIT_FACTOR=0 \
-  POW_BASE_DIFFICULTY=15 POW_MAX_DIFFICULTY=20 \
-  docker compose \
-  -f "$PROJECT_ROOT/docker-compose.yml" \
-  -f "$COMPOSE_OVERRIDE" \
-  up -d --force-recreate gateway
+sudo env PROTECTION_MODE=rate_limit_only docker compose up -d --force-recreate gateway
 
 # Confirm the mode and settings.
-sudo docker compose \
-  -f "$PROJECT_ROOT/docker-compose.yml" \
-  -f "$COMPOSE_OVERRIDE" \
-  exec gateway sh -c \
+sudo docker compose exec gateway sh -c \
   'env | sort | grep -E "^(PROTECTION_MODE|WINDOW_SIZE|BASE_THRESHOLD|TRUST_CLIENT_KEY|HARD_LIMIT_FACTOR|POW_BASE_DIFFICULTY|POW_MAX_DIFFICULTY)="'
 
 # Switch to PoW mode.
-sudo env PROTECTION_MODE=pow \
-  WINDOW_SIZE=60 BASE_THRESHOLD=5 \
-  TRUST_CLIENT_KEY=true HARD_LIMIT_FACTOR=0 \
-  POW_BASE_DIFFICULTY=15 POW_MAX_DIFFICULTY=20 \
-  docker compose \
-  -f "$PROJECT_ROOT/docker-compose.yml" \
-  -f "$COMPOSE_OVERRIDE" \
-  up -d --force-recreate gateway
+sudo env PROTECTION_MODE=pow docker compose up -d --force-recreate gateway
 ```
 
 A gateway restart clears its in-memory request state:
 
 ```bash
-sudo docker compose \
-  -f "$PROJECT_ROOT/docker-compose.yml" \
-  -f "$COMPOSE_OVERRIDE" \
-  restart gateway
+sudo docker compose restart gateway
 
 until curl -fsS http://localhost:8080/api/health >/dev/null 2>&1; do
   sleep 0.2
@@ -194,7 +145,6 @@ set -euo pipefail
 # Save the project and results paths.
 PROJECT_ROOT="$PWD"
 RESULTS_DIR="$PROJECT_ROOT/evaluation/results"
-COMPOSE_OVERRIDE="/tmp/rate-pow-evaluation.override.yml"
 mkdir -p "$RESULTS_DIR"
 
 # Record the tested commit and create unique evidence filenames.
@@ -229,7 +179,6 @@ run_three() {
       POW_BASE_DIFFICULTY=15 POW_MAX_DIFFICULTY=20 \
       docker compose \
       -f "$PROJECT_ROOT/docker-compose.yml" \
-      -f "$COMPOSE_OVERRIDE" \
       restart gateway
 
     # Wait until the gateway responds before starting the trial.
@@ -274,13 +223,11 @@ sudo env PROTECTION_MODE=rate_limit_only \
   POW_BASE_DIFFICULTY=15 POW_MAX_DIFFICULTY=20 \
   docker compose \
   -f "$PROJECT_ROOT/docker-compose.yml" \
-  -f "$COMPOSE_OVERRIDE" \
   up -d --build --force-recreate gateway
 
 # Confirm the running configuration before testing.
 sudo docker compose \
   -f "$PROJECT_ROOT/docker-compose.yml" \
-  -f "$COMPOSE_OVERRIDE" \
   exec gateway sh -c \
   'env | sort | grep -E "^(PROTECTION_MODE|WINDOW_SIZE|BASE_THRESHOLD|TRUST_CLIENT_KEY|HARD_LIMIT_FACTOR|POW_BASE_DIFFICULTY|POW_MAX_DIFFICULTY)="'
 
@@ -297,13 +244,11 @@ sudo env PROTECTION_MODE=pow \
   POW_BASE_DIFFICULTY=15 POW_MAX_DIFFICULTY=20 \
   docker compose \
   -f "$PROJECT_ROOT/docker-compose.yml" \
-  -f "$COMPOSE_OVERRIDE" \
   up -d --force-recreate gateway
 
 # Confirm the running configuration before testing.
 sudo docker compose \
   -f "$PROJECT_ROOT/docker-compose.yml" \
-  -f "$COMPOSE_OVERRIDE" \
   exec gateway sh -c \
   'env | sort | grep -E "^(PROTECTION_MODE|WINDOW_SIZE|BASE_THRESHOLD|TRUST_CLIENT_KEY|HARD_LIMIT_FACTOR|POW_BASE_DIFFICULTY|POW_MAX_DIFFICULTY)="'
 
@@ -427,6 +372,5 @@ Firefox `about:processes` CPU and memory readings were recorded manually for the
 ```bash
 sudo docker compose \
   -f "$PROJECT_ROOT/docker-compose.yml" \
-  -f "$COMPOSE_OVERRIDE" \
   down
 ```
