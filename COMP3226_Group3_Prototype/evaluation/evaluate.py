@@ -198,8 +198,12 @@ def sweep_run_stats(rows):
     for bot in sorted({r["bot_id"] for r in rows}):
         bot_rows = [r for r in rows if r["bot_id"] == bot]
         elapsed = max(float(r["t_end_s"]) for r in bot_rows)
-        accepted = sum(r["outcome"] == "accepted" for r in bot_rows)
-        rates.append(accepted / elapsed if elapsed else 0.0)
+        # Only requests that had to solve a challenge count: the first
+        # BASE_THRESHOLD requests of each run pass free and would inflate the
+        # rate, most of all at high difficulty where few requests complete.
+        gated = sum(r["outcome"] == "accepted"
+                    and int(r["challenges"] or 0) > 0 for r in bot_rows)
+        rates.append(gated / elapsed if elapsed else 0.0)
     return rates
 
 
@@ -231,6 +235,7 @@ def sweep_tables(results, out):
             "solver": rows[0]["solver"],
             "bots": len(rates),
             "transactions": len(rows),
+            "free": sum(int(r["challenges"] or 0) == 0 for r in rows),
             "accepted": sum(r["outcome"] == "accepted" for r in rows),
             "accepted_per_s_per_bot": round(statistics.mean(rates), 3),
             "median_solve_ms": round(statistics.median(solves), 2)
@@ -244,7 +249,8 @@ def sweep_tables(results, out):
              "Use this table to spot a run that disagrees with the others "
              "at the same difficulty.",
              ["Difficulty", "Run", "Solver", "Bots", "Transactions",
-              "Accepted", "Accepted/s per bot", "Median solve (ms)", "File"],
+              "Free (no challenge)", "Accepted", "PoW-gated accepted/s per bot",
+              "Median solve (ms)", "File"],
              [list(r.values()) for r in run_records])
 
     summary = []
@@ -253,13 +259,15 @@ def sweep_tables(results, out):
         rows = [r for run_rows, _ in runs for r in run_rows]
         solves = [float(r["solve_ms"]) for r in rows
                   if float(r["solve_ms"] or 0) > 0]
-        totals = [float(r["total_ms"]) for r in rows]
+        totals = [float(r["total_ms"]) for r in rows
+                  if int(r["challenges"] or 0) > 0]
         s = summarise(solves)
         summary.append({
             "difficulty": label,
             "runs": len(runs),
             "bots_per_run": round(statistics.mean(len(rt) for _, rt in runs), 1),
             "transactions": len(rows),
+            "free": sum(int(r["challenges"] or 0) == 0 for r in rows),
             "accepted": sum(r["outcome"] == "accepted" for r in rows),
             "solve_timeouts": sum(r["outcome"] == "solve_timeout"
                                   for r in rows),
@@ -281,11 +289,13 @@ def sweep_tables(results, out):
     write_md(out / "sweep_summary.md",
              "Difficulty sweep with a solving attacker",
              "Each row is one fixed difficulty, pooled over its runs. "
-             "Throughput is accepted requests per second, computed per run "
-             "and then averaged over the runs; solve times are pooled over "
-             "all transactions.",
+             "Throughput is PoW-gated accepted requests per second (the "
+             "free requests inside the threshold are excluded), computed per "
+             "run and then averaged over the runs. Solve and total times "
+             "are pooled over the challenged transactions.",
              ["Difficulty (bits)", "Runs", "Bots per run", "Transactions",
-              "Accepted", "Solve timeouts", "Accepted/s per bot",
+              "Free (no challenge)", "Accepted", "Solve timeouts",
+              "PoW-gated accepted/s per bot",
               "Min over runs", "Max over runs", "Accepted/s total",
               "Median solve (ms)", "p95 solve (ms)", "Median total (ms)"],
              [list(r.values()) for r in summary])
@@ -310,13 +320,16 @@ def sweep_tables(results, out):
                   color="#D9534F",
                   label="Measured (mean; bars: min to max over runs)")
     if rates and rates[-1] > 0:
+        # At low difficulty throughput is limited by request latency, not by
+        # solving, so anchor the "halves per extra bit" line at the hardest
+        # point, where solving dominates.
         tail = xs[-4:]
         ideal = [rates[-1] * 2 ** (xs[-1] - x) for x in tail]
         left.plot(tail, ideal, "--", color="gray",
                   label="Halves per extra bit (anchored at highest D)")
     left.set_yscale("log")
     left.set_xlabel("Fixed PoW difficulty (leading zero bits)")
-    left.set_ylabel("Accepted requests per second per bot")
+    left.set_ylabel("PoW-gated accepted requests per second per bot")
     left.set_title("Solving-attacker throughput")
     left.grid(True, which="both", alpha=0.25)
     left.legend(fontsize=8)
