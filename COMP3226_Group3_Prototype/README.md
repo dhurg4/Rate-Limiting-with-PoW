@@ -21,6 +21,10 @@ This prototype places a FastAPI gateway between clients and a protected backend.
 - `target/testbed_app.py` — protected backend test application
 - `evaluation/evaluation_harness.py` — workload generator and CSV output
 - `evaluation/plot_evaluation.py` — evaluation figures and PoW solve-time CSV
+- `evaluation/evaluate.py` — read-only analysis tables (timings, outcomes, admission matrix, sweep summary)
+- `evaluation/solving_attacker.py` — attacker that solves every challenge, used for the difficulty sweep
+- `evaluation/benchmark.sh` — automated difficulty sweep (restarts the gateway at each fixed difficulty)
+- `evaluation/export_vector_plots.py` — PDF and SVG copies of the existing plots
 
 Rate-limiter and replay-cache state are stored in gateway memory; this prototype does not use Redis. The replay cache is bounded and expiry-aware. It tracks LRU order, but does not evict unexpired IDs when full: new entries are rejected until expired entries are removed.
 
@@ -362,6 +366,57 @@ The plotting script generates:
 - `pow_solve_durations.csv`
 
 The latency CDF shows request-level observations within each trial. Its end-to-end transaction time includes PoW solving for solved requests. PoW solve durations are also written separately to `pow_solve_durations.csv`.
+
+## Additional analysis (no new traffic)
+
+These scripts read the committed results and write **new files only**. They never modify the manifest, the run CSVs or the existing PNG plots.
+
+```bash
+python3 evaluation/evaluate.py              # tables in evaluation/results/analysis/
+python3 evaluation/export_vector_plots.py   # PDF and SVG plots in evaluation/results/vector/
+```
+
+`evaluate.py` writes `timing_summary`, `outcome_table` and `admission_matrix`, each as CSV and Markdown.
+
+- Challenge generation and proof verification times are measured inside the gateway and returned in the `X-PoW-Challenge-Generation-Ms` and `X-PoW-Verification-Ms` headers.
+- Solve times come from the harness's Python solver, not from a browser. Browser Worker times are reported separately.
+- The admission matrix compares legitimate and bot requests in the mixed scenario. PoW is a work gate, not a classifier: bots that ignore challenges are admitted only while they are inside the free threshold.
+
+## Difficulty sweep with a solving attacker
+
+The matrix bots ignore challenges or send invalid proofs. `solving_attacker.py` does the work: it solves every challenge and retries, so it measures how many requests per second an attacker that pays the PoW cost can send at one difficulty.
+
+```bash
+bash evaluation/benchmark.sh
+```
+
+For each difficulty the script restarts the gateway with `POW_BASE_DIFFICULTY` and `POW_MAX_DIFFICULTY` set to the same value (so every challenge has that difficulty), confirms the gateway is running with it, runs the attacker, and finally restores the defaults and runs `evaluate.py`. It needs the Compose file from this repository, which passes those settings through. Options are environment variables:
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `DIFFICULTIES` | `10 12 14 16 18 20 22` | difficulties to test |
+| `DURATION` | `30` | seconds per difficulty |
+| `BOTS` | `1` | parallel attacker processes (about one CPU core each) |
+| `SOLVER` | `fast` | `fast` or `naive` (the harness's own solver) |
+| `SUDO` | `sudo` | set `SUDO=""` if Docker needs no sudo |
+
+Example: `DIFFICULTIES="14 16 18" DURATION=60 bash evaluation/benchmark.sh`. With the defaults the run takes roughly six minutes.
+
+New files go to `evaluation/results/sweep/` (one CSV per difficulty and run) and `evaluation/results/analysis/` (`sweep_summary`, and `sweep_throughput` as PDF, SVG and 300 dpi PNG). Existing results are not modified. The attacker refuses to write a file if the challenges it receives do not match the difficulty label, and the script stops if the gateway's settings differ from the expected ones, so a mislabelled run cannot produce a mislabelled file.
+
+Notes for interpreting the results:
+
+- At low difficulty throughput is limited by request latency (the test backend adds a simulated 50 ms), not by solving. The curve only falls once solving dominates.
+- A solved challenge costs a random number of attempts, so medians at high difficulty rest on few transactions. Raise `DURATION` for difficulties of 20 and above.
+- The attacker uses Python. An attacker using native code or a GPU would solve much faster, so these figures are a lower bound on attacker capability.
+
+To run a single difficulty by hand, start the gateway with the settings below and run the attacker:
+
+```bash
+sudo env PROTECTION_MODE=pow POW_BASE_DIFFICULTY=16 POW_MAX_DIFFICULTY=16 \
+  docker compose up -d --force-recreate gateway
+python3 evaluation/solving_attacker.py --label 16 --duration 30
+```
 
 ## Browser resource measurements
 

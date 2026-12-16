@@ -1,0 +1,5 @@
+mode,client_type,admitted,not_admitted,admitted_pct
+rate_limit_only,legitimate,15,21,41.7
+rate_limit_only,bot,60,84,41.7
+pow,legitimate,36,0,100.0
+pow,bot,60,84,41.7

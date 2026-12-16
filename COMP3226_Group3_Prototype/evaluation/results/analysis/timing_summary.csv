@@ -1,0 +1,5 @@
+operation,difficulty,n,median_ms,p95_ms,max_ms
+Challenge generation (gateway),,993,0.01,0.036,0.16
+Proof verification (gateway),,63,0.031,0.051,0.06
+Solve time (harness Python solver),D=15,24,19.666,64.873,71.578
+Solve time (harness Python solver),D=16,18,54.142,138.306,138.306
