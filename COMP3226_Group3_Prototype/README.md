@@ -24,7 +24,7 @@ This prototype places a FastAPI gateway between clients and a protected backend.
 - `evaluation/evaluate.py` — read-only analysis tables (timings, outcomes, admission matrix, sweep summary)
 - `evaluation/solving_attacker.py` — attacker that solves every challenge, used for the difficulty sweep
 - `evaluation/benchmark.sh` — automated difficulty sweep (restarts the gateway at each fixed difficulty)
-- `evaluation/export_vector_plots.py` — PDF and SVG copies of the existing plots
+- `evaluation/vector_plots.py` — PDF and SVG copies of the existing plots
 
 Rate-limiter and replay-cache state are stored in gateway memory; this prototype does not use Redis. The replay cache is bounded and expiry-aware. It tracks LRU order, but does not evict unexpired IDs when full: new entries are rejected until expired entries are removed.
 
@@ -373,7 +373,7 @@ These scripts read the committed results and write **new files only**. They neve
 
 ```bash
 python3 evaluation/evaluate.py              # tables in evaluation/results/analysis/
-python3 evaluation/export_vector_plots.py   # PDF and SVG plots in evaluation/results/vector/
+python3 evaluation/vector_plots.py   # PDF and SVG plots in evaluation/results/vector/
 ```
 
 `evaluate.py` writes `timing_summary`, `outcome_table` and `admission_matrix`, each as CSV and Markdown.
